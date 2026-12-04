@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>メルカリ利益計算＆送料早見表（2026最新）</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="メルカリ利益表" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#f43f5e" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f43f5e'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='84' fill='%23ffffff'%3E%C2%A5%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23f43f5e'/%3E%3Ctext x='90' y='112' text-anchor='middle' font-family='sans-serif' font-weight='800' font-size='84' fill='%23ffffff'%3E%C2%A5%3C/text%3E%3C/svg%3E" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Noto+Sans+JP:wght@400;500;700;800&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans JP', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] {
+      -moz-appearance: textfield;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200" style="padding-top: env(safe-area-inset-top);">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2">
+        <span class="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-500 text-white font-extrabold text-sm shadow-sm">M</span>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 leading-tight">メルカリ利益計算＆早見表</h1>
+          <p class="text-[11px] text-slate-500 font-medium">2026年最新送料・手数料10%・資材費対応</p>
+        </div>
+      </div>
+      <button id="btn-reset-all" type="button" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 active:scale-95 transition">
+        リセット
+      </button>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="max-w-3xl mx-auto px-4 flex gap-1 border-t border-slate-100 bg-white">
+      <button type="button" data-tab="calc" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-rose-500 text-rose-600 transition">
+        利益計算
+      </button>
+      <button type="button" data-tab="matrix" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        売値別・利益表
+      </button>
+      <button type="button" data-tab="mylist" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        保存リスト <span id="saved-count-badge" class="ml-0.5 inline-flex items-center justify-center px-1.5 py-0.5 text-[10px] rounded-full bg-slate-100 text-slate-700">0</span>
+      </button>
+      <button type="button" data-tab="shipping" class="tab-btn flex-1 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition">
+        送料一覧
+      </button>
+    </nav>
+  </header>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg">
+    メッセージ
+  </div>
+
+  <main class="max-w-3xl mx-auto px-3 sm:px-4 pt-4 space-y-4">
+
+    <!-- ==================== TAB 1: 利益計算 ==================== -->
+    <section id="tab-calc" class="tab-panel space-y-4">
+
+      <!-- Result Hero Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+        <div class="flex items-start justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <p class="text-xs font-bold text-slate-500">最終純利益（手元に残るお金）</p>
+            <div id="res-profit" class="text-3xl sm:text-4xl font-extrabold tracking-tight text-emerald-600 mt-0.5">¥0</div>
+          </div>
+          <div class="text-right space-y-1">
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-700">
+              利益率 <span id="res-margin" class="text-slate-900">0.0%</span>
+            </div>
+            <div class="text-[11px] text-slate-500 font-medium">
+              ROI(回収率): <span id="res-roi" class="font-bold text-slate-700">-</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step-by-step Deduction Breakdown -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-3 text-xs">
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <p class="text-[11px] text-slate-500 font-medium">手数料(10%)</p>
+            <p id="res-fee" class="text-sm font-extrabold text-rose-600 mt-0.5">-¥0</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <p class="text-[11px] text-slate-500 font-medium">手数料引いた額</p>
+            <p id="res-after-fee" class="text-sm font-extrabold text-slate-900 mt-0.5">¥0</p>
+          </div>
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-100">
+            <p class="text-[11px] text-slate-500 font-medium">送料＋資材/梱包</p>
+            <p id="res-shipping-total" class="text-sm font-extrabold text-amber-600 mt-0.5">-¥0</p>
+          </div>
+          <div class="bg-rose-50/70 rounded-xl p-2.5 border border-rose-100">
+            <p class="text-[11px] text-rose-700 font-bold">手数料＋送料引いた額</p>
+            <p id="res-net-sales" class="text-sm font-extrabold text-rose-700 mt-0.5">¥0</p>
+          </div>
+        </div>
+
+        <!-- Break-even Bar -->
+        <div class="mt-3 pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-600 font-medium">赤字にならない最低売値（損益分岐点）:</span>
+          <span id="res-breakeven" class="font-extrabold text-slate-900 bg-amber-100 px-2.5 py-0.5 rounded-md">¥300</span>
+        </div>
+      </div>
+
+      <!-- Price Inputs Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Buy Price -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-buy" class="text-xs font-bold text-slate-700">買値（仕入値・税込）</label>
+              <button type="button" data-clear="buy" class="clear-field-btn text-[11px] font-semibold text-slate-400 hover:text-rose-500">クリア</button>
+            </div>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">¥</span>
+              <input id="input-buy" type="number" inputmode="numeric" min="0" placeholder="0（不用品なら0）"
+                class="w-full pl-8 pr-4 py-3 text-lg font-extrabold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition" />
+            </div>
+            <div class="flex gap-1.5 mt-2">
+              <button type="button" data-add="buy:100" class="quick-add-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 transition">+100</button>
+              <button type="button" data-add="buy:500" class="quick-add-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 transition">+500</button>
+              <button type="button" data-add="buy:1000" class="quick-add-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-slate-100 hover:bg-slate-200 active:scale-95 transition">+1,000</button>
+            </div>
+          </div>
+
+          <!-- Sell Price -->
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="input-sell" class="text-xs font-bold text-slate-700">売値（出品価格）</label>
+              <button type="button" data-clear="sell" class="clear-field-btn text-[11px] font-semibold text-slate-400 hover:text-rose-500">クリア</button>
+            </div>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold">¥</span>
+              <input id="input-sell" type="number" inputmode="numeric" min="0" placeholder="300以上"
+                class="w-full pl-8 pr-4 py-3 text-lg font-extrabold bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500 focus:bg-white transition" />
+            </div>
+            <div class="flex gap-1.5 mt-2">
+              <button type="button" data-add="sell:100" class="quick-add-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 transition">+100</button>
+              <button type="button" data-add="sell:500" class="quick-add-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 transition">+500</button>
+              <button type="button" data-add="sell:1000" class="quick-add-btn flex-1 py-1.5 text-xs font-bold rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 active:scale-95 transition">+1,000</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Reverse Target Profit Calculator -->
+        <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/80">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label for="input-target-profit" class="text-xs font-bold text-slate-700">🎯 目標利益から売値を逆算</label>
+            <span id="reverse-sell-hint" class="text-xs font-extrabold text-rose-600">必要売値: ¥0</span>
+          </div>
+          <div class="flex gap-2 mt-2">
+            <div class="relative flex-1">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">¥</span>
+              <input id="input-target-profit" type="number" inputmode="numeric" min="0" placeholder="例: 1000"
+                class="w-full pl-7 pr-3 py-2 text-sm font-bold bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <button id="btn-apply-reverse" type="button" class="px-3.5 py-2 text-xs font-bold rounded-lg bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition whitespace-nowrap">
+              この売値を反映
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shipping Method Selector Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">📦 配送方法を選ぶ</h2>
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 cursor-pointer select-none">
+            <input id="chk-include-box" type="checkbox" checked class="w-4 h-4 accent-rose-500 rounded" />
+            専用資材費(箱/封筒/シール)を含める
+          </label>
+        </div>
+
+        <!-- Category Filter Chips -->
+        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button type="button" data-ship-cat="popular" class="ship-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-rose-500 text-white whitespace-nowrap">よく使う</button>
+          <button type="button" data-ship-cat="rakuraku" class="ship-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">らくらく</button>
+          <button type="button" data-ship-cat="yuyu" class="ship-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">ゆうゆう</button>
+          <button type="button" data-ship-cat="eco_tanomeru" class="ship-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">エコ・たのメル</button>
+          <button type="button" data-ship-cat="post" class="ship-cat-btn px-3 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 whitespace-nowrap">郵便・その他</button>
+        </div>
+
+        <!-- Shipping Option Buttons Grid -->
+        <div id="shipping-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+
+        <!-- Selected Shipping Summary + Packing Cost -->
+        <div class="pt-2 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+          <div class="text-xs text-slate-600">
+            選択中: <span id="selected-ship-label" class="font-extrabold text-slate-900">-</span>
+            <p id="selected-ship-spec" class="text-[11px] text-slate-500 mt-0.5">-</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <label for="input-packing" class="text-xs font-bold text-slate-700 whitespace-nowrap">その他梱包費:</label>
+            <div class="relative flex-1">
+              <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">¥</span>
+              <input id="input-packing" type="number" inputmode="numeric" min="0" value="0"
+                class="w-full pl-6 pr-2.5 py-1.5 text-sm font-bold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Save to My List Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex gap-2">
+          <input id="input-item-name" type="text" placeholder="商品名メモ（例: スクイーズ 抹茶）"
+            class="flex-1 px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <button id="btn-save-item" type="button" class="px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs sm:text-sm font-extrabold shadow-sm active:scale-95 transition whitespace-nowrap">
+            ＋ リスト保存
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 売値別・利益表 ==================== -->
+    <section id="tab-matrix" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">📊 売値×配送方法 利益早見表</h2>
+          <p class="text-xs text-slate-500 mt-0.5">買値を入れると、各売値・配送方法での純利益が一目で比較できます。</p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="matrix-buy" class="block text-[11px] font-bold text-slate-600 mb-1">基準の買値（仕入値）</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">¥</span>
+              <input id="matrix-buy" type="number" inputmode="numeric" min="0" value="1000"
+                class="w-full pl-7 pr-3 py-2 text-sm font-extrabold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+          <div>
+            <label for="matrix-start-sell" class="block text-[11px] font-bold text-slate-600 mb-1">表の開始売値</label>
+            <div class="relative">
+              <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs font-bold">¥</span>
+              <input id="matrix-start-sell" type="number" inputmode="numeric" min="300" step="500" value="1500"
+                class="w-full pl-7 pr-3 py-2 text-sm font-extrabold bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="py-2.5 px-3 font-extrabold sticky left-0 bg-slate-100 z-10 whitespace-nowrap">売値<br/><span class="text-[10px] font-medium text-slate-500">(手数料引後)</span></th>
+                <th class="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">ﾎﾟｽﾄmini<br/><span class="text-[10px] text-slate-500">180円</span></th>
+                <th class="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">ネコポス<br/><span class="text-[10px] text-slate-500">210円</span></th>
+                <th class="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">ﾎﾟｽﾄｼｰﾙ<br/><span class="text-[10px] text-slate-500">220円</span></th>
+                <th class="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">ｺﾝﾊﾟｸﾄ/ﾌﾟﾗｽ<br/><span class="text-[10px] text-slate-500">520円</span></th>
+                <th class="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">エコ便<br/><span class="text-[10px] text-slate-500">730円</span></th>
+                <th class="py-2.5 px-2.5 font-bold text-right whitespace-nowrap">宅急便60<br/><span class="text-[10px] text-slate-500">750円</span></th>
+              </tr>
+            </thead>
+            <tbody id="matrix-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 保存リスト ==================== -->
+    <section id="tab-mylist" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="text-sm font-extrabold text-slate-900">📝 保存した利益表リスト</h2>
+          <div class="flex gap-2">
+            <button id="btn-export-csv" type="button" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-900 text-white hover:bg-slate-800 active:scale-95 transition">CSV保存</button>
+            <button id="btn-clear-list" type="button" class="text-xs font-bold px-3 py-1.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 active:scale-95 transition">全削除</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 rounded-xl p-3 border border-slate-100">
+          <div>
+            <p class="text-[11px] text-slate-500 font-medium">合計買値</p>
+            <p id="list-total-buy" class="text-sm font-extrabold text-slate-900 mt-0.5">¥0</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-500 font-medium">合計売値</p>
+            <p id="list-total-sell" class="text-sm font-extrabold text-slate-900 mt-0.5">¥0</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-500 font-medium">合計純利益</p>
+            <p id="list-total-profit" class="text-sm font-extrabold text-emerald-600 mt-0.5">¥0</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="saved-list-container" class="space-y-2.5"></div>
+    </section>
+
+    <!-- ==================== TAB 4: 送料一覧 ==================== -->
+    <section id="tab-shipping" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-slate-900">🚚 メルカリ送料一覧（2026年最新）</h2>
+          <span class="text-[11px] text-slate-500 font-medium">タップで計算機にセット</span>
+        </div>
+        <input id="shipping-search" type="text" placeholder="サイズ・配送方法で検索（例: ネコポス、60、3cm）"
+          class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500" />
+      </div>
+
+      <div id="shipping-ref-list" class="space-y-2"></div>
+    </section>
+
+  </main>
+
+  <script>
+    (function() {
+      // 2026年最新メルカリ送料マスターデータ
+      const SHIPPING_METHODS = [
+        // よく使う & らくらく / ゆうゆう小型
+        { id: "yupacket_mini", cat: "yuyu", popular: true, name: "ゆうパケットポストmini", fee: 160, box: 20, boxLabel: "専用封筒20円", spec: "21×17cm / 厚さポスト投函可 / 2kg迄 / 匿名" },
+        { id: "nekopos", cat: "rakuraku", popular: true, name: "ネコポス", fee: 210, box: 0, boxLabel: "資材不要", spec: "A4・3辺60cm・厚さ3cm以内 / 1kg迄 / 匿名" },
+        { id: "yupacket_post_seal", cat: "yuyu", popular: true, name: "ゆうパケットポスト(シール)", fee: 215, box: 5, boxLabel: "シール5円", spec: "3辺60cm・長辺34cm・ポスト投函 / 2kg迄 / 匿名" },
+        { id: "yupacket_post_box", cat: "yuyu", popular: false, name: "ゆうパケットポスト(専用箱)", fee: 215, box: 65, boxLabel: "専用箱65円", spec: "32.7×22.8×3cm / 2kg迄 / 匿名" },
+        { id: "yupacket", cat: "yuyu", popular: false, name: "ゆうパケット", fee: 230, box: 0, boxLabel: "資材不要", spec: "A4・3辺60cm・厚さ3cm以内 / 1kg迄 / 匿名" },
+        { id: "takkyubin_compact", cat: "rakuraku", popular: true, name: "宅急便コンパクト", fee: 450, box: 70, boxLabel: "専用BOX70円", spec: "20×25×5cm(薄型24.8×34cm) / 重さ制限なし / 匿名" },
+        { id: "yupacket_plus", cat: "yuyu", popular: true, name: "ゆうパケットプラス", fee: 455, box: 65, boxLabel: "専用BOX65円", spec: "24×17×7cm / 2kg迄 / 匿名" },
+        { id: "eco_mercari", cat: "eco_tanomeru", popular: true, name: "エコメルカリ便", fee: 730, box: 0, boxLabel: "資材不要", spec: "100サイズ迄(置き発送160サイズ迄) / 対象エリア限定 / 匿名" },
+
+        // らくらくメルカリ便 宅急便
+        { id: "takkyubin_60", cat: "rakuraku", popular: true, name: "宅急便 60サイズ", fee: 750, box: 0, boxLabel: "資材不要", spec: "3辺合計60cm以内 / 2kg迄 / 匿名" },
+        { id: "takkyubin_80", cat: "rakuraku", popular: false, name: "宅急便 80サイズ", fee: 850, box: 0, boxLabel: "資材不要", spec: "3辺合計80cm以内 / 5kg迄 / 匿名" },
+        { id: "takkyubin_100", cat: "rakuraku", popular: false, name: "宅急便 100サイズ", fee: 1050, box: 0, boxLabel: "資材不要", spec: "3辺合計100cm以内 / 10kg迄 / 匿名" },
+        { id: "takkyubin_120", cat: "rakuraku", popular: false, name: "宅急便 120サイズ", fee: 1200, box: 0, boxLabel: "資材不要", spec: "3辺合計120cm以内 / 15kg迄 / 匿名" },
+        { id: "takkyubin_140", cat: "rakuraku", popular: false, name: "宅急便 140サイズ", fee: 1450, box: 0, boxLabel: "資材不要", spec: "3辺合計140cm以内 / 20kg迄 / 匿名" },
+        { id: "takkyubin_160", cat: "rakuraku", popular: false, name: "宅急便 160サイズ", fee: 1700, box: 0, boxLabel: "資材不要", spec: "3辺合計160cm以内 / 25kg迄 / 匿名" },
+        { id: "takkyubin_180", cat: "rakuraku", popular: false, name: "宅急便 180サイズ", fee: 2100, box: 0, boxLabel: "資材不要", spec: "3辺合計180cm以内 / 30kg迄 / 匿名" },
+        { id: "takkyubin_200", cat: "rakuraku", popular: false, name: "宅急便 200サイズ", fee: 2500, box: 0, boxLabel: "資材不要", spec: "3辺合計200cm以内 / 30kg迄 / 匿名" },
+
+        // ゆうゆうメルカリ便 ゆうパック
+        { id: "yupack_60", cat: "yuyu", popular: false, name: "ゆうパック 60サイズ", fee: 770, box: 0, boxLabel: "資材不要", spec: "3辺合計60cm以内 / 25kg迄 / 匿名" },
+        { id: "yupack_80", cat: "yuyu", popular: false, name: "ゆうパック 80サイズ", fee: 870, box: 0, boxLabel: "資材不要", spec: "3辺合計80cm以内 / 25kg迄 / 匿名" },
+        { id: "yupack_100", cat: "yuyu", popular: false, name: "ゆうパック 100サイズ", fee: 1070, box: 0, boxLabel: "資材不要", spec: "3辺合計100cm以内 / 25kg迄 / 匿名" },
+        { id: "yupack_120", cat: "yuyu", popular: false, name: "ゆうパック 120サイズ", fee: 1200, box: 0, boxLabel: "資材不要", spec: "3辺合計120cm以内 / 25kg迄 / 匿名" },
+        { id: "yupack_140", cat: "yuyu", popular: false, name: "ゆうパック 140サイズ", fee: 1450, box: 0, boxLabel: "資材不要", spec: "3辺合計140cm以内 / 25kg迄 / 匿名" },
+        { id: "yupack_160", cat: "yuyu", popular: false, name: "ゆうパック 160サイズ", fee: 1700, box: 0, boxLabel: "資材不要", spec: "3辺合計160cm以内 / 25kg迄 / 匿名" },
+        { id: "yupack_170", cat: "yuyu", popular: false, name: "ゆうパック 170サイズ", fee: 1900, box: 0, boxLabel: "資材不要", spec: "3辺合計170cm以内 / 25kg迄 / 匿名" },
+
+        // たのメル便
+        { id: "tanomeru_80", cat: "eco_tanomeru", popular: false, name: "たのメル便 80サイズ", fee: 1700, box: 0, boxLabel: "梱包おまかせ", spec: "3辺合計80cm迄 / 集荷・梱包込み / 匿名" },
+        { id: "tanomeru_120", cat: "eco_tanomeru", popular: false, name: "たのメル便 120サイズ", fee: 2400, box: 0, boxLabel: "梱包おまかせ", spec: "3辺合計120cm迄 / 集荷・梱包込み / 匿名" },
+        { id: "tanomeru_160", cat: "eco_tanomeru", popular: false, name: "たのメル便 160サイズ", fee: 3400, box: 0, boxLabel: "梱包おまかせ", spec: "3辺合計160cm迄 / 集荷・梱包込み / 匿名" },
+        { id: "tanomeru_200", cat: "eco_tanomeru", popular: false, name: "たのメル便 200サイズ", fee: 5000, box: 0, boxLabel: "梱包おまかせ", spec: "3辺合計200cm迄 / 集荷・梱包込み / 匿名" },
+        { id: "tanomeru_250", cat: "eco_tanomeru", popular: false, name: "たのメル便 250サイズ", fee: 8600, box: 0, boxLabel: "梱包おまかせ", spec: "3辺合計250cm迄 / 集荷・梱包込み / 匿名" },
+        { id: "tanomeru_300", cat: "eco_tanomeru", popular: false, name: "たのメル便 300サイズ", fee: 12000, box: 0, boxLabel: "梱包おまかせ", spec: "3辺合計300cm迄 / 集荷・梱包込み / 匿名" },
+
+        // 郵便・その他（2026年10月改定反映）
+        { id: "teikei_50", cat: "post", popular: false, name: "定形郵便 (50g以内)", fee: 110, box: 0, boxLabel: "封筒別", spec: "23.5×12×1cm / 50g迄 / 追跡・匿名なし" },
+        { id: "teikeigai_in_50", cat: "post", popular: false, name: "定形外(規格内) 50g", fee: 140, box: 0, boxLabel: "封筒別", spec: "34×25×3cm / 50g迄 / 追跡・匿名なし" },
+        { id: "teikeigai_in_100", cat: "post", popular: false, name: "定形外(規格内) 100g", fee: 180, box: 0, boxLabel: "封筒別", spec: "34×25×3cm / 100g迄 / 追跡・匿名なし" },
+        { id: "smart_letter", cat: "post", popular: false, name: "スマートレター", fee: 210, box: 0, boxLabel: "専用封筒込", spec: "25×17×2cm / 1kg迄 / 追跡・匿名なし" },
+        { id: "clickpost", cat: "post", popular: false, name: "クリックポスト", fee: 240, box: 0, boxLabel: "資材不要", spec: "3辺60cm(長辺34cm)・ポスト投函 / 2kg迄 / 追跡あり" },
+        { id: "teikeigai_out_50", cat: "post", popular: false, name: "定形外(規格外) 50g", fee: 260, box: 0, boxLabel: "資材別", spec: "3辺90cm(長辺60cm) / 50g迄 / 追跡・匿名なし" },
+        { id: "teikeigai_out_100", cat: "post", popular: false, name: "定形外(規格外) 100g", fee: 290, box: 0, boxLabel: "資材別", spec: "3辺90cm(長辺60cm) / 100g迄 / 追跡・匿名なし" },
+        { id: "teikeigai_out_250", cat: "post", popular: false, name: "定形外(規格外) 250g", fee: 450, box: 0, boxLabel: "資材別", spec: "3辺90cm(長辺60cm) / 250g迄 / 追跡・匿名なし" },
+        { id: "letterpack_light", cat: "post", popular: false, name: "レターパックライト", fee: 430, box: 0, boxLabel: "専用封筒込", spec: "34×24.8×3cm / 4kg迄 / 追跡あり" },
+        { id: "letterpack_plus", cat: "post", popular: false, name: "レターパックプラス", fee: 600, box: 0, boxLabel: "専用封筒込", spec: "34×24.8cm(厚さ制限なし) / 4kg迄 / 対面受取・追跡あり" }
+      ];
+
+      const STORAGE_KEY_LIST = "mercari_profit_saved_list_v1";
+      const STORAGE_KEY_STATE = "mercari_profit_calc_state_v1";
+
+      let state = {
+        buy: 1500,
+        sell: 3000,
+        packing: 0,
+        targetProfit: 1000,
+        includeBox: true,
+        shipCat: "popular",
+        shipId: "nekopos"
+      };
+
+      let savedItems = [];
+
+      // Safe localStorage helpers
+      function loadStorage() {
+        try {
+          const rawState = localStorage.getItem(STORAGE_KEY_STATE);
+          if (rawState) {
+            state = Object.assign(state, JSON.parse(rawState));
+          }
+          const rawList = localStorage.getItem(STORAGE_KEY_LIST);
+          if (rawList) {
+            const parsed = JSON.parse(rawList);
+            if (Array.isArray(parsed)) savedItems = parsed;
+          }
+        } catch (e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      function saveList() {
+        try {
+          localStorage.setItem(STORAGE_KEY_LIST, JSON.stringify(savedItems));
+        } catch (e) {}
+      }
+
+      function yen(n) {
+        const val = Math.round(Number(n) || 0);
+        return (val < 0 ? "-¥" : "¥") + Math.abs(val).toLocaleString("ja-JP");
+      }
+
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.remove("opacity-0");
+        t.classList.add("opacity-100");
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          t.classList.remove("opacity-100");
+          t.classList.add("opacity-0");
+        }, 2000);
+      }
+
+      function getSelectedShip() {
+        return SHIPPING_METHODS.find(s => s.id === state.shipId) || SHIPPING_METHODS[1];
+      }
+
+      function getShippingTotal(ship) {
+        return ship.fee + (state.includeBox ? ship.box : 0);
+      }
+
+      // --- Calculation & UI Update ---
+      function calculateAndRender() {
+        const buy = Math.max(0, Number(state.buy) || 0);
+        const sell = Math.max(0, Number(state.sell) || 0);
+        const packing = Math.max(0, Number(state.packing) || 0);
+        const ship = getSelectedShip();
+        const shipTotal = getShippingTotal(ship);
+        const totalShipAndPack = shipTotal + packing;
+
+        const fee = Math.floor(sell * 0.10);
+        const afterFee = sell - fee;
+        const netSales = afterFee - totalShipAndPack;
+        const profit = netSales - buy;
+
+        const profitEl = document.getElementById("res-profit");
+        profitEl.textContent = yen(profit);
+        profitEl.className = "text-3xl sm:text-4xl font-extrabold tracking-tight mt-0.5 " +
+          (profit > 0 ? "text-emerald-600" : profit < 0 ? "text-rose-600" : "text-slate-900");
+
+        const margin = sell > 0 ? ((profit / sell) * 100).toFixed(1) + "%" : "0.0%";
+        const roi = buy > 0 ? ((profit / buy) * 100).toFixed(1) + "%" : "-";
+        document.getElementById("res-margin").textContent = margin;
+        document.getElementById("res-roi").textContent = roi;
+
+        document.getElementById("res-fee").textContent = "-" + yen(fee);
+        document.getElementById("res-after-fee").textContent = yen(afterFee);
+        document.getElementById("res-shipping-total").textContent = "-" + yen(totalShipAndPack);
+        document.getElementById("res-net-sales").textContent = yen(netSales);
+
+        const rawBreakeven = Math.ceil((buy + totalShipAndPack) / 0.9);
+        const breakeven = Math.max(300, rawBreakeven);
+        document.getElementById("res-breakeven").textContent = yen(breakeven);
+
+        // Reverse target profit
+        const target = Math.max(0, Number(state.targetProfit) || 0);
+        const reqSell = Math.max(300, Math.ceil((buy + totalShipAndPack + target) / 0.9));
+        document.getElementById("reverse-sell-hint").textContent = "必要売値: " + yen(reqSell);
+
+        // Selected ship info
+        document.getElementById("selected-ship-label").textContent =
+          `${ship.name} (${yen(shipTotal)}${state.includeBox && ship.box > 0 ? ` = 送料${ship.fee}+資材${ship.box}` : ""})`;
+        document.getElementById("selected-ship-spec").textContent = ship.spec;
+
+        saveState();
+      }
+
+      function renderShippingGrid() {
+        const grid = document.getElementById("shipping-grid");
+        const list = SHIPPING_METHODS.filter(s => {
+          if (state.shipCat === "popular") return s.popular;
+          return s.cat === state.shipCat;
+        });
+
+        grid.innerHTML = "";
+        list.forEach(s => {
+          const total = getShippingTotal(s);
+          const active = s.id === state.shipId;
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `text-left p-2.5 rounded-xl border transition active:scale-95 ${
+            active
+              ? "bg-rose-50 border-rose-500 ring-1 ring-rose-500"
+              : "bg-slate-50 border-slate-200 hover:bg-slate-100"
+          }`;
+          btn.innerHTML = `
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-extrabold ${active ? "text-rose-700" : "text-slate-800"} truncate">${s.name}</span>
+            </div>
+            <div class="mt-1 flex items-baseline justify-between">
+              <span class="text-sm font-extrabold ${active ? "text-rose-600" : "text-slate-900"}">${yen(total)}</span>
+              <span class="text-[10px] text-slate-500">${s.box > 0 ? (state.includeBox ? "資材込" : `+箱${s.box}円`) : s.boxLabel}</span>
+            </div>
+          `;
+          btn.addEventListener("click", () => {
+            state.shipId = s.id;
+            renderShippingGrid();
+            calculateAndRender();
+          });
+          grid.appendChild(btn);
+        });
+      }
+
+      // --- Tab 2: Matrix Table ---
+      function renderMatrix() {
+        const buy = Math.max(0, Number(document.getElementById("matrix-buy").value) || 0);
+        const startSell = Math.max(300, Number(document.getElementById("matrix-start-sell").value) || 1000);
+        const cols = [180, 210, 220, 520, 730, 750];
+        const tbody = document.getElementById("matrix-tbody");
+        tbody.innerHTML = "";
+
+        const steps = [0, 500, 1000, 1500, 2000, 3000, 4000, 5000, 7000, 10000];
+        steps.forEach(offset => {
+          const sell = startSell + offset;
+          const fee = Math.floor(sell * 0.10);
+          const afterFee = sell - fee;
+          const tr = document.createElement("tr");
+          tr.className = "hover:bg-slate-50";
+
+          let html = `<td class="py-2.5 px-3 font-extrabold text-slate-900 sticky left-0 bg-white border-r border-slate-100 whitespace-nowrap">${yen(sell)}<br/><span class="text-[10px] font-medium text-slate-500">(${yen(afterFee)})</span></td>`;
+          cols.forEach(shipFee => {
+            const p = afterFee - shipFee - buy;
+            const colorCls = p > 0 ? "text-emerald-600 font-extrabold" : p < 0 ? "text-rose-500 font-bold" : "text-slate-500";
+            html += `<td class="py-2.5 px-2.5 text-right whitespace-nowrap ${colorCls}">${yen(p)}</td>`;
+          });
+          tr.innerHTML = html;
+          tbody.appendChild(tr);
+        });
+      }
+
+      // --- Tab 3: Saved List ---
+      function renderSavedList() {
+        const container = document.getElementById("saved-list-container");
+        document.getElementById("saved-count-badge").textContent = savedItems.length;
+
+        let tBuy = 0, tSell = 0, tProfit = 0;
+        savedItems.forEach(item => {
+          tBuy += item.buy;
+          tSell += item.sell;
+          tProfit += item.profit;
+        });
+
+        document.getElementById("list-total-buy").textContent = yen(tBuy);
+        document.getElementById("list-total-sell").textContent = yen(tSell);
+        const tpEl = document.getElementById("list-total-profit");
+        tpEl.textContent = yen(tProfit);
+        tpEl.className = "text-sm font-extrabold mt-0.5 " + (tProfit >= 0 ? "text-emerald-600" : "text-rose-600");
+
+        if (savedItems.length === 0) {
+          container.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">まだ保存された商品がありません。「利益計算」タブの「＋ リスト保存」から追加できます。</div>`;
+          return;
+        }
+
+        container.innerHTML = "";
+        savedItems.forEach((item, idx) => {
+          const card = document.createElement("div");
+          card.className = "bg-white rounded-2xl border border-slate-200 shadow-sm p-3.5 flex items-center justify-between gap-3";
+          const pColor = item.profit > 0 ? "text-emerald-600" : item.profit < 0 ? "text-rose-600" : "text-slate-900";
+          card.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <p class="text-sm font-extrabold text-slate-900 truncate">${escapeHtml(item.name)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">買値 ${yen(item.buy)} → 売値 ${yen(item.sell)} / ${escapeHtml(item.shipName)}(${yen(item.shipTotal)})</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-base font-extrabold ${pColor}">${yen(item.profit)}</p>
+              <button type="button" data-del="${idx}" class="del-item-btn text-[11px] font-bold text-slate-400 hover:text-rose-600 mt-0.5">削除</button>
+            </div>
+          `;
+          container.appendChild(card);
+        });
+
+        container.querySelectorAll(".del-item-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.getAttribute("data-del"));
+            savedItems.splice(idx, 1);
+            saveList();
+            renderSavedList();
+            showToast("削除しました");
+          });
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[m]));
+      }
+
+      // --- Tab 4: Shipping Reference ---
+      function renderShippingRef(filterText = "") {
+        const container = document.getElementById("shipping-ref-list");
+        const q = filterText.trim().toLowerCase();
+        const filtered = SHIPPING_METHODS.filter(s =>
+          !q || s.name.toLowerCase().includes(q) || s.spec.toLowerCase().includes(q)
+        );
+
+        container.innerHTML = "";
+        filtered.forEach(s => {
+          const total = s.fee + s.box;
+          const row = document.createElement("button");
+          row.type = "button";
+          row.className = "w-full text-left bg-white rounded-xl border border-slate-200 p-3 hover:border-rose-400 active:scale-[0.99] transition flex items-center justify-between gap-3";
+          row.innerHTML = `
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-extrabold text-slate-900">${s.name}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">${s.spec}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-extrabold text-rose-600">${yen(s.fee)}</p>
+              <p class="text-[10px] text-slate-500">${s.box > 0 ? `+資材${s.box}円(計${total}円)` : s.boxLabel}</p>
+            </div>
+          `;
+          row.addEventListener("click", () => {
+            state.shipId = s.id;
+            state.shipCat = s.popular ? "popular" : s.cat;
+            updateShipCatButtons();
+            renderShippingGrid();
+            calculateAndRender();
+            switchTab("calc");
+            showToast(`${s.name} をセットしました`);
+          });
+          container.appendChild(row);
+        });
+      }
+
+      function switchTab(tabName) {
+        document.querySelectorAll(".tab-panel").forEach(el => el.classList.add("hidden"));
+        document.getElementById("tab-" + tabName).classList.remove("hidden");
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          const active = btn.getAttribute("data-tab") === tabName;
+          btn.classList.toggle("border-rose-500", active);
+          btn.classList.toggle("text-rose-600", active);
+          btn.classList.toggle("border-transparent", !active);
+          btn.classList.toggle("text-slate-500", !active);
+        });
+        if (tabName === "matrix") renderMatrix();
+        if (tabName === "mylist") renderSavedList();
+      }
+
+      function updateShipCatButtons() {
+        document.querySelectorAll(".ship-cat-btn").forEach(btn => {
+          const active = btn.getAttribute("data-ship-cat") === state.shipCat;
+          btn.className = `ship-cat-btn px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${
+            active ? "bg-rose-500 text-white" : "bg-slate-100 text-slate-700"
+          }`;
+        });
+      }
+
+      // --- Initialization ---
+      function init() {
+        loadStorage();
+
+        const inputBuy = document.getElementById("input-buy");
+        const inputSell = document.getElementById("input-sell");
+        const inputPacking = document.getElementById("input-packing");
+        const inputTarget = document.getElementById("input-target-profit");
+        const chkBox = document.getElementById("chk-include-box");
+
+        inputBuy.value = state.buy;
+        inputSell.value = state.sell;
+        inputPacking.value = state.packing;
+        inputTarget.value = state.targetProfit;
+        chkBox.checked = state.includeBox;
+
+        inputBuy.addEventListener("input", () => { state.buy = Number(inputBuy.value) || 0; calculateAndRender(); });
+        inputSell.addEventListener("input", () => { state.sell = Number(inputSell.value) || 0; calculateAndRender(); });
+        inputPacking.addEventListener("input", () => { state.packing = Number(inputPacking.value) || 0; calculateAndRender(); });
+        inputTarget.addEventListener("input", () => { state.targetProfit = Number(inputTarget.value) || 0; calculateAndRender(); });
+        chkBox.addEventListener("change", () => { state.includeBox = chkBox.checked; renderShippingGrid(); calculateAndRender(); });
+
+        document.querySelectorAll(".quick-add-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const [field, amtStr] = btn.getAttribute("data-add").split(":");
+            const amt = Number(amtStr);
+            if (field === "buy") {
+              state.buy = (Number(inputBuy.value) || 0) + amt;
+              inputBuy.value = state.buy;
+            } else {
+              state.sell = (Number(inputSell.value) || 0) + amt;
+              inputSell.value = state.sell;
+            }
+            calculateAndRender();
+          });
+        });
+
+        document.querySelectorAll(".clear-field-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const field = btn.getAttribute("data-clear");
+            if (field === "buy") { state.buy = 0; inputBuy.value = ""; }
+            if (field === "sell") { state.sell = 0; inputSell.value = ""; }
+            calculateAndRender();
+          });
+        });
+
+        document.getElementById("btn-apply-reverse").addEventListener("click", () => {
+          const buy = Math.max(0, Number(state.buy) || 0);
+          const packing = Math.max(0, Number(state.packing) || 0);
+          const shipTotal = getShippingTotal(getSelectedShip());
+          const target = Math.max(0, Number(state.targetProfit) || 0);
+          const reqSell = Math.max(300, Math.ceil((buy + shipTotal + packing + target) / 0.9));
+          state.sell = reqSell;
+          inputSell.value = reqSell;
+          calculateAndRender();
+          showToast(`売値 ${yen(reqSell)} を反映しました`);
+        });
+
+        document.getElementById("btn-save-item").addEventListener("click", () => {
+          const nameInput = document.getElementById("input-item-name");
+          const name = (nameInput.value || "").trim() || `商品 #${savedItems.length + 1}`;
+          const buy = Math.max(0, Number(state.buy) || 0);
+          const sell = Math.max(0, Number(state.sell) || 0);
+          const packing = Math.max(0, Number(state.packing) || 0);
+          const ship = getSelectedShip();
+          const shipTotal = getShippingTotal(ship) + packing;
+          const fee = Math.floor(sell * 0.10);
+          const profit = sell - fee - shipTotal - buy;
+
+          savedItems.unshift({ name, buy, sell, fee, shipName: ship.name, shipTotal, profit });
+          saveList();
+          nameInput.value = "";
+          renderSavedList();
+          showToast("利益表リストに追加しました");
+        });
+
+        document.getElementById("btn-reset-all").addEventListener("click", () => {
+          state.buy = 0;
+          state.sell = 0;
+          state.packing = 0;
+          inputBuy.value = "";
+          inputSell.value = "";
+          inputPacking.value = 0;
+          calculateAndRender();
+          showToast("入力をリセットしました");
+        });
+
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+        });
+
+        document.querySelectorAll(".ship-cat-btn").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.shipCat = btn.getAttribute("data-ship-cat");
+            updateShipCatButtons();
+            renderShippingGrid();
+          });
+        });
+
+        document.getElementById("matrix-buy").addEventListener("input", renderMatrix);
+        document.getElementById("matrix-start-sell").addEventListener("input", renderMatrix);
+        document.getElementById("shipping-search").addEventListener("input", e => renderShippingRef(e.target.value));
+
+        document.getElementById("btn-clear-list").addEventListener("click", () => {
+          savedItems = [];
+          saveList();
+          renderSavedList();
+          showToast("リストを空にしました");
+        });
+
+        document.getElementById("btn-export-csv").addEventListener("click", () => {
+          if (savedItems.length === 0) {
+            showToast("出力するデータがありません");
+            return;
+          }
+          const header = ["商品名", "買値", "売値", "手数料10%", "配送方法", "送料・資材計", "純利益"];
+          const rows = savedItems.map(i => [
+            `"${String(i.name).replace(/"/g, '""')}"`, i.buy, i.sell, i.fee, `"${i.shipName}"`, i.shipTotal, i.profit
+          ]);
+          const csv = "\uFEFF" + [header.join(","), ...rows.map(r => r.join(","))].join("\n");
+          const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "mercari_profit_list.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast("CSVをダウンロードしました");
+        });
+
+        updateShipCatButtons();
+        renderShippingGrid();
+        calculateAndRender();
+        renderMatrix();
+        renderSavedList();
+        renderShippingRef();
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init);
+      } else {
+        init();
+      }
+    })();
+  </script>
+</body>
+</html>
